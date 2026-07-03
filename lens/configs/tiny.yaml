@@ -1,0 +1,51 @@
+# Lens tiny config — finishes end-to-end on a laptop CPU in ~15-30 min.
+# Quality is demo-grade: fewer tokens + smaller dictionary = noisier features.
+
+run_name: gpt2-l6-tiny
+
+model:
+  name: gpt2
+  hook_point: blocks.6.hook_resid_pre
+  d_model: 768
+  device: auto
+  dtype: float32
+
+data:
+  dataset: NeelNanda/pile-10k
+  split: train
+  text_column: text
+  max_documents: 1200
+  context_length: 128
+  total_tokens: 400_000
+  extraction_batch_size: 16
+  exclude_bos: true
+
+sae:
+  expansion_factor: 8           # d_hidden = 6144
+  l1_coefficient: 3.0e-4
+  normalize_decoder: true
+  tied_init: true
+
+training:
+  batch_size: 1024
+  learning_rate: 1.0e-3
+  epochs: 2                     # fewer tokens, so take two passes
+  lr_warmup_steps: 100
+  l1_warmup_steps: 200
+  dead_feature_window: 500
+  resample_dead_every: 1500
+  log_every: 25
+  checkpoint_every: 1000
+  seed: 42
+
+analysis:
+  eval_tokens: 100_000
+  top_k_examples: 15
+  context_window: 12
+  batch_size: 8
+  min_density: 1.0e-6
+
+steering:
+  max_new_tokens: 50
+  temperature: 0.8
+  default_strength: 8.0

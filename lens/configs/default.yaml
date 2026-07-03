@@ -1,0 +1,51 @@
+# Lens default config — GPT-2 small, sensible quality on a GPU or Apple Silicon.
+# Every field here maps 1:1 to a dataclass in src/lens/config.py.
+
+run_name: gpt2-l6-x16
+
+model:
+  name: gpt2               # any TransformerLens-supported model
+  hook_point: blocks.6.hook_resid_pre   # residual stream, layer 6
+  d_model: 768
+  device: auto             # auto | cuda | mps | cpu
+  dtype: float32
+
+data:
+  dataset: NeelNanda/pile-10k   # small, standard interp corpus on HF hub
+  split: train
+  text_column: text
+  max_documents: 8000
+  context_length: 128
+  total_tokens: 4_000_000       # activations collected for SAE training
+  extraction_batch_size: 32     # sequences per forward pass
+  exclude_bos: true             # BOS activations are outliers; skip them
+
+sae:
+  expansion_factor: 16          # d_hidden = expansion_factor * d_model (12288)
+  l1_coefficient: 3.0e-4
+  normalize_decoder: true       # unit-norm decoder columns (Anthropic-style)
+  tied_init: true               # init W_dec = W_enc^T
+
+training:
+  batch_size: 2048              # activation vectors per step
+  learning_rate: 1.0e-3
+  epochs: 1
+  lr_warmup_steps: 200
+  l1_warmup_steps: 500          # ramp sparsity penalty in gently
+  dead_feature_window: 1000     # steps with no fire => dead
+  resample_dead_every: 3000     # dead-feature resampling cadence (0 = off)
+  log_every: 50
+  checkpoint_every: 2000
+  seed: 42
+
+analysis:
+  eval_tokens: 500_000          # held-out tokens to scan for top examples
+  top_k_examples: 20            # kept per feature
+  context_window: 12            # tokens shown either side of the max token
+  batch_size: 16
+  min_density: 1.0e-6           # features rarer than this are marked dead
+
+steering:
+  max_new_tokens: 60
+  temperature: 0.8
+  default_strength: 8.0         # multiples of the feature's max activation
